@@ -1,10 +1,10 @@
 [nemesis]
 version=1.2
 id=usbwifi.native
-name=Wireless CarPlay for Gen5W Without Factory Wi-Fi
+name=Native USB Wi-Fi Driver for Gen5W
 type=application
 package-version=1.1.4
-short-desc="Adds native Wi-Fi to US Gen5W via a Realtek 88x2bu USB adapter"
+short-desc="Enables wireless projection on vehicles without factory Wi-Fi"
 os=any
 models=any
 depends=usb-handler@>=1.17,wireless.projection@>=2.0.8,!usbwifi.hotspot

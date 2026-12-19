@@ -19,7 +19,7 @@ Proceed only on `tcc897x` or `tcc803x` with kernel `3.18.24-tcc` and an existing
 1. In Enhanced Phone Projection 4.1.0 choose **Projection Network → Built-in** (`projection_net=1`). External adapter mode looks for `rtwlan0` or `rtwlan1`. Leave the car's Wi-Fi client mode off.
 2. Unplug the Wi-Fi adapter, uninstall `usbwifi.hotspot` in NEMESIS and reboot to clear its driver. Keep `wireless.projection` installed. Verify your stock hotspot has a valid WPA2 name and password. The helper can copy them to the projection entry in `softap.conf`.
 3. Extract `HKG_T3U_Native_WLAN0.zip` onto a FAT32 stick. Its root should contain `NEMESIS.data` and `packages/usbwifi.native.zip`. Install through NEMESIS, remove the stick, connect the Wi-Fi adapter and reboot.
-4. Open **Wireless CarPlay for Gen5W Without Factory Wi-Fi** in NEMESIS. Look for an active HAL bind, Realtek wlan0 and a hotspot IPv4 address. Pair through the unit's wireless projection UI. The phone should use the stock hotspot.
+4. Open **Native USB Wi-Fi Driver for Gen5W** in NEMESIS. Look for an active HAL bind, Realtek wlan0 and a hotspot IPv4 address. Pair through the unit's wireless projection UI. The phone should use the stock hotspot.
 5. Play audio. Check the new session for `%wlan0`, a Wi-Fi transport classification and a main audio stream start. An IP address alone does not establish that CarPlay audio works.
 
 ```sh

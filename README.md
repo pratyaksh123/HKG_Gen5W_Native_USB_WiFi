@@ -1,15 +1,15 @@
-# Native USB Wi-Fi for Hyundai and Kia Gen5W
+# Native USB Wi-Fi Driver for Gen5W
 
-The `usbwifi.native` NEMESIS package lets a Hyundai or Kia Standard-class Gen5W head unit use a compatible Realtek USB Wi-Fi adapter as its primary Android Wi-Fi interface, `wlan0`. Android manages the adapter and runs the head unit’s built-in hotspot (SoftAP).
+The `usbwifi.native` driver enables wireless CarPlay on Hyundai and Kia Standard-class Gen5W head units without factory Wi-Fi. It lets Android use a compatible Realtek USB adapter as its primary Wi-Fi interface, `wlan0`, and run the head unit’s built-in hotspot.
 
-Wireless CarPlay is one use for this connection. The separate projection packages provide CarPlay. This build uses `wireless.projection` to synchronize hotspot credentials and start the projection hotspot. In Enhanced Phone Projection (EPP), choose **Projection Network → Built-in** because Android sees the adapter as `wlan0`.
+The driver’s service uses `wireless.projection` to sync the hotspot credentials with those sent to the iPhone and asks PhoneProjection to start the hotspot. Since Android sees the adapter as `wlan0`, choose **Projection Network → Built-in** in Enhanced Phone Projection (EPP).
 
 > [!IMPORTANT]
 > This experimental build uses the US channel plan. Install it only on a head unit without factory Wi-Fi. It conflicts with `usbwifi.hotspot`. For the separate hotspot and Wi-Fi client package, see the [original HKG project](https://github.com/GRT47/HKG_5W_USB_Wlan).
 
 ## USB adapter compatibility
 
-**Check the USB ID before choosing an adapter.** The driver recognizes 17 IDs, including the Archer T3U Nano. Find the USB vendor and product ID (`VID:PID`) with `lsusb` on Linux or System Information → USB on macOS. Hardware revisions can differ even when the model name is the same.
+**Check the USB ID before choosing an adapter.** The driver recognizes 17 IDs, including the Archer T3U Nano.
 
 | TP-Link adapter | USB ID | Compatibility |
 | --- | --- | --- |
@@ -45,12 +45,6 @@ Wireless CarPlay is one use for this connection. The separate projection package
 
 **Tested on a US Hyundai Santa Fe** with a `tcc897x` head unit and an Archer T3U. Wireless CarPlay plays music and navigation prompts through the car speakers, uses the car microphone for Siri, shows directions on the instrument cluster and reconnects after a vehicle restart.
 
-Before installing, check the platform, kernel and existing interfaces. If another radio owns `wlan0`, leave it in place and skip this package.
-
-```sh
-adb shell 'getprop ro.board.platform; uname -r; ls -l /system/wifi/bcmdhd.ko; ls /sys/class/net'
-```
-
 ## Build and install
 
 If you already have a native installer ZIP, skip the build. To create one from the repository root, use Docker with Linux amd64 support, Bash, Python 3, curl and shasum.
@@ -71,7 +65,7 @@ The build creates `HKG_T3U_Native_WLAN0.zip` in the repository root. The [native
    ```
 
 4. Install through NEMESIS. Remove the installer stick, plug in the Wi-Fi adapter and reboot to load the driver. Reboot after driver updates too.
-5. Open **Wireless CarPlay for Gen5W Without Factory Wi-Fi** in NEMESIS. Confirm the HAL bind is active, Realtek owns `wlan0` and it has an IPv4 address. For wireless CarPlay, pair the iPhone through the head unit’s wireless projection screen, then test music and Siri.
+5. Open **Native USB Wi-Fi Driver for Gen5W** in NEMESIS. Confirm the HAL bind is active, Realtek owns `wlan0` and it has an IPv4 address. For wireless CarPlay, pair the iPhone through the head unit’s wireless projection screen, then test music and Siri.
 
 For logs, USB reconnection troubleshooting and removal instructions, see the [installation and troubleshooting guide](package_usbwifi_hotspot/native_wifi/README.md#install-and-verify).
 
