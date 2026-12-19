@@ -1,8 +1,8 @@
 #!/system/bin/sh
 case "$0" in */*) app=${0%/*} ;; *) app=. ;; esac
 . "$app/wifi.sh"
-exec >>"$app/t3u.log" 2>&1
-say() { echo "$(date) $*"; log -t HKG-T3U "$*"; }
+exec >>"$app/wlan.log" 2>&1
+say() { echo "$(date) $*"; log -t HKG-WLAN "$*"; }
 nemap() { CLASSPATH="$jar" app_process /system/bin NemAp "$@"; }
 ap_ready() { ip -4 addr show dev wlan0 2>/dev/null | grep -q 'inet '; }
 
@@ -16,7 +16,7 @@ setup() {
         mount -o bind "$modules/bcmdhd.ko" "$target" || return 1
         [ "$modules/bcmdhd.ko" -ef "$target" ] || return 1
     fi
-    say "Native T3U driver ready on $platform, waiting for wlan0"
+    say "Native USB Wi-Fi driver ready on $platform, waiting for wlan0"
 }
 
 project() {

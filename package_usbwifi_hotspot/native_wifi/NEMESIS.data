@@ -12,7 +12,7 @@ preinstall=wifi.sh
 preuninstall=remove.sh
 
 [service.0]
-name=t3u
+name=wlan
 kind=sh
 path=service.sh
 uid=root

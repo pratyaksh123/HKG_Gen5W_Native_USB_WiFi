@@ -18,7 +18,7 @@ done
 
 preflight_error() {
     echo "usbwifi.native preflight $1: $2"
-    log -t HKG-T3U "preflight $1: $2" 2>/dev/null || :
+    log -t HKG-WLAN "preflight $1: $2" 2>/dev/null || :
     if [ "$preinstall" = 1 ]; then
         for volume in /storage/usb0 /mnt/media_rw/usb0; do
             if [ -f "$volume/packages/usbwifi.native.zip" ]; then

@@ -1,6 +1,6 @@
 # Native USB Wi-Fi (`wlan0`) installation and troubleshooting
 
-This guide covers Android’s native hotspot on Gen5W head units without factory Wi-Fi. The [adapter compatibility list](../../README.md#usb-adapter-compatibility) distinguishes USB IDs in the driver from hardware tested in a vehicle. The installer and status screen retain the Archer T3U name.
+This guide covers Android’s native hotspot on Gen5W head units without factory Wi-Fi. The [adapter compatibility list](../../README.md#usb-adapter-compatibility) distinguishes USB IDs in the driver from hardware tested in a vehicle. NEMESIS lists the background service as `wlan`.
 
 ## Before installing
 
@@ -24,7 +24,7 @@ Proceed only on `tcc897x` or `tcc803x` with kernel `3.18.24-tcc` and an existing
 
 ```sh
 adb shell 'getprop persist.wifi.state; ls /proc/net/rtl88x2bu; ip -4 addr show dev wlan0; grep bcmdhd /proc/mounts'
-adb shell 'logcat -d' | grep -Ei 'HKG-T3U|WifiService|WifiMonitor|hostapd|AirPlay session started|transportType|audio stream'
+adb shell 'logcat -d' | grep -Ei 'HKG-WLAN|WifiService|WifiMonitor|hostapd|AirPlay session started|transportType|audio stream'
 ```
 
 | Symptom | What to check |
@@ -32,7 +32,7 @@ adb shell 'logcat -d' | grep -Ei 'HKG-T3U|WifiService|WifiMonitor|hostapd|AirPla
 | NEMESIS reports missing metadata | Check that `NEMESIS.data` is at the USB root. Run `unzip -t packages/usbwifi.native.zip` from that root on a computer. A corrupt driver entry can also cause this message. |
 | No IPv4 address on `wlan0` | Check the HAL bind, `persist.wifi.state` (expected `3`), WifiService and hostapd logs. |
 | CarPlay connects but audio stays on the phone | Check EPP is set to **Built-in**. Look for the session interface and `transportType(Wireless)` in logcat. Save the transport and audio lines if it says Wired. |
-| The service log is empty | Look for the `HKG-T3U` tag in logcat. The service also writes `t3u.log` in its installed package directory. |
+| The service log is empty | Look for the `HKG-WLAN` tag in logcat. The service also writes `wlan.log` in its installed package directory. |
 
 ## Troubleshooting USB reconnection
 
@@ -45,7 +45,7 @@ When the adapter is unplugged, the driver unregisters `wlan0` and Android’s Wi
 
 ```sh
 adb shell 'ls /sys/class/net; cat /sys/class/net/wlan0/ifindex; ip -4 addr show dev wlan0'
-adb shell 'logcat -d' | grep -Ei 'HKG-T3U|interfaceAdded|interfaceRemoved|hostapd|transportType'
+adb shell 'logcat -d' | grep -Ei 'HKG-WLAN|interfaceAdded|interfaceRemoved|hostapd|transportType'
 ```
 
 ## Link and address events
@@ -54,7 +54,7 @@ The service uses Linux route Netlink to watch for `wlan0` appearing or disappear
 
 The ARM helper `bin/wlan-watch` subscribes before the first state check and passes the socket to the shell on file descriptor 3. Events that arrive while Android is processing a request stay queued. The first check covers a dongle that was already connected at boot. When the adapter is absent or has an address, the service blocks until something changes. A new interface index after a previous ready connection triggers one iAP2 request once IPv4 is present. Repeated link events and address changes on the same interface do not trigger another request.
 
-The service still uses timers while waiting for Android properties and during hotspot retries. If the helper is unavailable or Netlink fails, it logs the fallback and resumes the original five-second checks. Look for `Listening for wlan0 link and IPv4 events` or `Netlink unavailable` in `t3u.log`.
+The service still uses timers while waiting for Android properties and during hotspot retries. If the helper is unavailable or Netlink fails, it logs the fallback and resumes the original five-second checks. Look for `Listening for wlan0 link and IPv4 events` or `Netlink unavailable` in `wlan.log`.
 
 ## Roll back
 
