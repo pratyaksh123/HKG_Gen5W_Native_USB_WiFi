@@ -119,7 +119,7 @@ Linux can reuse the name `wlan0` after unplugging the adapter. The driver unregi
 | Replacement interface gets IPv4 | 8 | Request a new iAP2 session and remember 8. |
 | More link notifications arrive | 8 | Skip duplicate session requests. |
 
-In steady state, the watcher sleeps until the kernel reports a change. If Linux registers the interface before the Realtek driver entry appears, or vice versa, the service checks again after one second. If the hotspot still lacks IPv4, it tries `NemAp up` up to three times at five-second intervals. A late address notification can still wake the service after those retries. If Netlink is unavailable, the service falls back to five-second checks.
+During startup, the service checks once a second while the adapter initializes or Android finishes booting and enabling Wi-Fi. If the hotspot still lacks IPv4, it tries `NemAp up` up to three times at five-second intervals. When idle, the watcher sleeps until the kernel reports a change, including a late IPv4 address. If Netlink is unavailable, the service polls every five seconds when idle.
 
 ## Updates
 

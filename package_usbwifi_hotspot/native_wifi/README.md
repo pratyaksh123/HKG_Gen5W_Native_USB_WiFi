@@ -54,7 +54,7 @@ The service uses Linux route Netlink to watch for `wlan0` appearing or disappear
 
 The ARM helper `bin/wlan-watch` subscribes before the first state check and passes the socket to the shell on file descriptor 3. Events that arrive while Android is processing a request stay queued. The first check covers a dongle that was already connected at boot. When the adapter is absent or has an address, the service blocks until something changes. A new interface index after a previous ready connection triggers one iAP2 request once IPv4 is present. Repeated link events and address changes on the same interface do not trigger another request.
 
-The service still uses timers while waiting for Android properties and during hotspot retries. If the helper is unavailable or Netlink fails, it logs the fallback and resumes the original five-second checks. Look for `Listening for wlan0 link and IPv4 events` or `Netlink unavailable` in `wlan.log`.
+The service checks Android boot and Wi-Fi readiness every second until both are ready. Hotspot retries stay five seconds apart. If the helper is unavailable or Netlink fails, the service keeps those intervals and polls every five seconds when idle. Look for `Listening for wlan0 link and IPv4 events` or `Netlink unavailable` in `wlan.log`.
 
 ## Roll back
 

@@ -95,14 +95,15 @@ project
 mkdir "$usb"
 booted=0
 project
-[ "$delay" = 5 ]
+[ "$delay" = 1 ]
 booted=1
 wifi_state=0
 project
-[ "$delay" = 5 ]
+[ "$delay" = 1 ]
 [ "$(wc -l < calls)" -eq 1 ]
 wifi_state=3
 project
+[ "$delay" = 5 ]
 project
 grep -q 'NemAp native' calls
 grep -q 'HOTSPOT_CONTINUES_POPUP_YES --ez done true' calls
@@ -110,6 +111,7 @@ if grep -q 'NemAp up' calls; then exit 1; fi
 for attempt in 1 2 3 4; do
     SECONDS=$((SECONDS + 6))
     project
+    if [ "$attempt" -le 3 ]; then [ "$delay" = 5 ]; fi
 done
 [ "$(grep -c 'NemAp up' calls)" -eq 3 ]
 [ "$delay" = 0 ]

@@ -32,7 +32,7 @@ project() {
         return 0
     fi
     # Android property changes do not produce route notifications.
-    delay=5
+    delay=1
     read -r index < "$net/wlan0/ifindex" || return 1
     [ "$(getprop sys.boot_completed)" = 1 ] || return 0
     if [ "$(getprop persist.wifi.state)" != 3 ]; then
@@ -46,7 +46,8 @@ project() {
         current=$index
         attempts=0
         if ! ap_ready; then
-            retry_at=$((SECONDS + 5))
+            delay=5
+            retry_at=$((SECONDS + delay))
             am broadcast -a com.daudio.app.PhoneProjection.Wireless.ACTION_WIRELESS_HOTSPOT_CONTINUES_POPUP_YES --ez done true
             return 0
         fi
@@ -108,6 +109,8 @@ esac
 # Some vendor images may block route multicast. Keep the adapter usable.
 say "Netlink unavailable, falling back to periodic checks"
 while :; do
-    project
-    sleep 5
+    project || delay=5
+    # Without Netlink, keep polling even when there's no pending work.
+    [ "$delay" -gt 0 ] || delay=5
+    sleep "$delay"
 done
