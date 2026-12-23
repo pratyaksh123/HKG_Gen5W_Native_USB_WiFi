@@ -4,9 +4,6 @@ The `usbwifi.native` driver enables wireless CarPlay on Hyundai and Kia Standard
 
 The driver’s service uses `wireless.projection` to sync the hotspot credentials with those sent to the iPhone and asks PhoneProjection to start the hotspot. Since Android sees the adapter as `wlan0`, choose **Projection Network → Built-in** in Enhanced Phone Projection (EPP).
 
-> [!IMPORTANT]
-> This experimental build uses the US channel plan. Install it only on a head unit without factory Wi-Fi. It conflicts with `usbwifi.hotspot`. For the separate hotspot and Wi-Fi client package, see the [original HKG project](https://github.com/GRT47/HKG_5W_USB_Wlan).
-
 ## USB adapter compatibility
 
 **Check the USB ID before choosing an adapter.** The driver recognizes 17 IDs, including the Archer T3U Nano.
