@@ -4,6 +4,10 @@ The `usbwifi.native` driver enables wireless CarPlay on Hyundai and Kia Standard
 
 The driver’s service uses `wireless.projection` to sync the hotspot credentials with those sent to the iPhone and asks PhoneProjection to start the hotspot. Since Android sees the adapter as `wlan0`, choose **Projection Network → Built-in** in Enhanced Phone Projection (EPP).
 
+Download the zip from the latest [Release](https://github.com/pratyaksh123/HKG_Gen5W_Native_USB_WiFi/releases).
+
+[Watch the wireless CarPlay setup tutorial for NEMESIS and the Gen5W USB Wi-Fi driver on YouTube](https://youtu.be/on3rTQREN5w)
+
 ## USB adapter compatibility
 
 **Check the USB ID before choosing an adapter.** The driver recognizes 17 IDs, including the Archer T3U Nano.
@@ -42,19 +46,11 @@ The driver’s service uses `wireless.projection` to sync the hotspot credential
 
 **Tested on a US Hyundai Santa Fe** with a `tcc897x` head unit and an Archer T3U. Wireless CarPlay plays music and navigation prompts through the car speakers, uses the car microphone for Siri, shows directions on the instrument cluster and reconnects after a vehicle restart.
 
-## Build and install
-
-If you already have a native installer ZIP, skip the build. To create one from the repository root, use Docker with Linux amd64 support, Bash, Python 3, curl and shasum.
-
-```sh
-sh package_usbwifi_hotspot/native_wifi/build.sh
-```
-
-The build creates `HKG_T3U_Native_WLAN0.zip` in the repository root. The [native build guide](package_usbwifi_hotspot/native_wifi/README.md#build-and-test) covers tests and repackaging.
+## Installation
 
 1. Park the vehicle. Save your existing hotspot settings and installer. If `usbwifi.hotspot` is installed, unplug the Wi-Fi adapter, uninstall that package and reboot to clear the old driver.
 2. In EPP, set **Projection Network → Built-in** (`projection_net=1`). Leave Wi-Fi client mode off and check that the stock hotspot has a valid WPA2 name and password.
-3. Extract the **outer ZIP** to a FAT32 USB stick. Keep the inner ZIP intact. The stick should contain these paths at its root.
+3. Extract the **USB installer ZIP** from [GitHub Releases](https://github.com/pratyaksh123/HKG_Gen5W_Native_USB_WiFi/releases) to a FAT32 USB stick. Keep the inner ZIP intact. The stick should contain these paths at its root.
 
    ```text
    NEMESIS.data
@@ -121,6 +117,16 @@ During startup, the service checks once a second while the adapter initializes o
 ## Updates
 
 This fork builds only `usbwifi.native`. To update it, install the new native ZIP through NEMESIS and reboot. The original HKG dashboard and OTA channel apply only to the standalone package.
+
+## Build from source
+
+To build your own installer, run the following command from the repository root with Docker (Linux amd64 support), Bash, Python 3, curl and shasum installed.
+
+```sh
+sh package_usbwifi_hotspot/native_wifi/build.sh
+```
+
+The build creates `HKG_T3U_Native_WLAN0.zip` in the repository root. The [native build guide](package_usbwifi_hotspot/native_wifi/README.md#build-and-test) covers tests and repackaging.
 
 ## Credits
 
