@@ -1,6 +1,6 @@
 # Native USB Wi-Fi (`wlan0`) installation and troubleshooting
 
-This guide covers Android’s native hotspot on Gen5W head units without factory Wi-Fi. The [adapter compatibility list](../../README.md#usb-adapter-compatibility) distinguishes USB IDs in the driver from hardware tested in a vehicle. NEMESIS lists the background service as `wlan`.
+This guide covers Android’s native hotspot on Gen5W head units without factory Wi-Fi. NEMESIS lists the background service as `wlan`.
 
 ## Before installing
 
