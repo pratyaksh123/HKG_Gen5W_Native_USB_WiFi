@@ -4,6 +4,32 @@ The `usbwifi.native` driver enables wireless CarPlay on Hyundai and Kia Standard
 
 The driver’s service uses `wireless.projection` to sync the hotspot credentials with those sent to the iPhone and asks PhoneProjection to start the hotspot. Since Android sees the adapter as `wlan0`, choose **Projection Network → Built-in** in Enhanced Phone Projection (EPP).
 
+## USB adapter compatibility
+
+**Check the USB ID before choosing an adapter.** The driver recognizes 17 IDs, including the Archer T3U Nano.
+
+| TP-Link adapter | USB ID |
+| --- | --- |
+| Archer T3U | `2357:012d` |
+| Archer T3U Nano | `2357:012e` |
+| Archer T3U Plus V1 | `2357:0138` |
+| Archer T4U V3 | `2357:0115` |
+
+<details>
+<summary>13 more USB IDs in the native driver</summary>
+
+| Vendor | Model examples | USB IDs |
+| --- | --- | --- |
+| ASUS | USB-AC55 B1, USB-AC53 Nano | `0b05:1841`, `0b05:184c` |
+| D-Link | DWA-182, DWA-181 A1, DWA-183 | `2001:331c`, `2001:331e`, `2001:331f` |
+| Edimax | EW-7822ULC, EW-7822UTC | `7392:b822`, `7392:c822` |
+| Linksys | Includes WUSB3600 v2 | `13b1:0043`, `13b1:0045` |
+| NETGEAR | A6150 | `0846:9055` |
+| Realtek | OEM adapters | `0bda:b812`, `0bda:b82c` |
+| TRENDnet | TEW-808UBM | `20f4:808a` |
+
+</details>
+
 ## Head unit and software requirements
 
 | Component | Requirements and tested setup |
@@ -14,7 +40,7 @@ The driver’s service uses `wireless.projection` to sync the hotspot credential
 | Package dependencies | `usb-handler` 1.17 or later and `wireless.projection` 2.0.8 or later |
 | Tested projection setup | NEMESIS 1.17.4, Enhanced Phone Projection (EPP) 4.1.0, `projection.carplay-aa` 1.0.14 and `wireless.projection` 2.0.8 |
 
-**Tested on a US Hyundai Santa Fe** with a `tcc897x` head unit and a TP-Link Archer T3U (USB ID `2357:012d`). Wireless CarPlay plays music and navigation prompts through the car speakers, uses the car microphone for Siri, shows directions on the instrument cluster and reconnects after a vehicle restart.
+**Tested on a US Hyundai Santa Fe** with a `tcc897x` head unit and an Archer T3U. Wireless CarPlay plays music and navigation prompts through the car speakers, uses the car microphone for Siri, shows directions on the instrument cluster and reconnects after a vehicle restart.
 
 ## Build and install
 
