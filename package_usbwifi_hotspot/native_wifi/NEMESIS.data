@@ -4,10 +4,10 @@ id=usbwifi.native
 name=Native USB Wi-Fi Driver for Gen5W
 type=application
 package-version=1.1.4
-short-desc="Enables wireless projection on vehicles without factory Wi-Fi"
+short-desc="Wireless CarPlay over a USB Wi-Fi adapter"
 os=any
 models=any
-depends=usb-handler@>=1.17,wireless.projection@>=2.0.8,!usbwifi.hotspot
+depends=usb-handler@>=1.17,wireless.projection@>=2.0.10,projection.carplay-aa@>=1.0.25,!usbwifi.hotspot
 preinstall=wifi.sh
 preuninstall=remove.sh
 

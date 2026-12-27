@@ -1,12 +1,12 @@
 # Native USB Wi-Fi Driver for Gen5W
 
-The `usbwifi.native` driver enables wireless CarPlay on Hyundai and Kia Standard-class Gen5W head units without factory Wi-Fi. It lets Android use a compatible Realtek USB adapter as its primary Wi-Fi interface, `wlan0`, and run the head unit’s built-in hotspot.
+The `usbwifi.native` driver adds wireless CarPlay to Hyundai and Kia Standard-class Gen5W head units through a compatible Realtek USB Wi-Fi adapter. The adapter runs its own hotspot on an interface named `tether`. The car’s own Wi-Fi, `wlan0`, is never used or changed, so the package works on cars with and without factory Wi-Fi.
 
-The driver’s service uses `wireless.projection` to sync the hotspot credentials with those sent to the iPhone and asks PhoneProjection to start the hotspot. Since Android sees the adapter as `wlan0`, choose **Projection Network → Built-in** in Enhanced Phone Projection (EPP).
+In Enhanced Phone Projection (EPP), choose **Projection Network → External adapter**. EPP then gives the adapter’s hotspot to the iPhone.
 
 Download the zip from the latest [Release](https://github.com/pratyaksh123/HKG_Gen5W_Native_USB_WiFi/releases).
 
-[Watch the wireless CarPlay setup tutorial for NEMESIS and the Gen5W USB Wi-Fi driver on YouTube](https://youtu.be/on3rTQREN5w)
+[Watch the wireless CarPlay setup tutorial for NEMESIS and the Gen5W USB Wi-Fi driver on YouTube](https://youtu.be/on3rTQREN5w). The video shows version 1.1.4 or earlier, which used **Built-in**. Choose **External adapter** now.
 
 ## USB adapter compatibility
 
@@ -38,18 +38,17 @@ Download the zip from the latest [Release](https://github.com/pratyaksh123/HKG_G
 
 | Component | Requirements and tested setup |
 | --- | --- |
-| Head unit | US Gen5W without factory Wi-Fi. The build uses the US channel plan. |
+| Head unit | US Gen5W, with or without factory Wi-Fi. The build uses the US channel plan. |
 | Platform | `tcc897x` and `tcc803x` |
-| Kernel | `3.18.24-tcc` with an existing `/system/wifi/bcmdhd.ko`. The release string alone cannot guarantee module compatibility. |
-| Package dependencies | `usb-handler` 1.17 or later and `wireless.projection` 2.0.8 or later |
-| Tested projection setup | NEMESIS 1.17.4, Enhanced Phone Projection (EPP) 4.1.0, `projection.carplay-aa` 1.0.14 and `wireless.projection` 2.0.8 |
+| Kernel | `3.18.24-tcc` with an existing `/system/bin/hostapd`. The release string alone cannot guarantee module compatibility. |
+| Package dependencies | `usb-handler` 1.17, `wireless.projection` 2.0.10 and `projection.carplay-aa` 1.0.25, or later |
 
-**Tested on a US Hyundai Santa Fe** with a `tcc897x` head unit and an Archer T3U. Wireless CarPlay plays music and navigation prompts through the car speakers, uses the car microphone for Siri, shows directions on the instrument cluster and reconnects after a vehicle restart.
+**The `tether` version has not been tested in a vehicle yet.** Version 1.1.4, which used `wlan0`, was tested on a US Hyundai Santa Fe with a `tcc897x` head unit and an Archer T3U. There, wireless CarPlay plays music and navigation prompts through the car speakers, uses the car microphone for Siri, shows directions on the instrument cluster and reconnects after a vehicle restart.
 
 ## Installation
 
-1. Park the vehicle. Save your existing hotspot settings and installer. If `usbwifi.hotspot` is installed, unplug the Wi-Fi adapter, uninstall that package and reboot to clear the old driver.
-2. In EPP, set **Projection Network → Built-in** (`projection_net=1`). Leave Wi-Fi client mode off and check that the stock hotspot has a valid WPA2 name and password.
+1. Park the vehicle. If `usbwifi.hotspot` is installed, unplug the Wi-Fi adapter, uninstall that package and reboot to clear the old driver.
+2. In EPP, set **Projection Network → External adapter** (`projection_net=2`). Do this when updating from 1.1.4 or earlier too.
 3. Extract the **USB installer ZIP** from [GitHub Releases](https://github.com/pratyaksh123/HKG_Gen5W_Native_USB_WiFi/releases) to a FAT32 USB stick. Keep the inner ZIP intact. The stick should contain these paths at its root.
 
    ```text
@@ -58,61 +57,64 @@ Download the zip from the latest [Release](https://github.com/pratyaksh123/HKG_G
    ```
 
 4. Install through NEMESIS. Remove the installer stick, plug in the Wi-Fi adapter and reboot to load the driver. Reboot after driver updates too.
-5. Open **Native USB Wi-Fi Driver for Gen5W** in NEMESIS. Confirm the HAL bind is active, Realtek owns `wlan0` and it has an IPv4 address. For wireless CarPlay, pair the iPhone through the head unit’s wireless projection screen, then test music and Siri.
+5. Open **Native USB Wi-Fi Driver for Gen5W** in NEMESIS. Confirm Realtek `tether` is present, it has an IPv4 address and the hotspot is published for CarPlay. For wireless CarPlay, pair the iPhone through the head unit’s wireless projection screen, then test music and Siri.
 
 For logs, USB reconnection troubleshooting and removal instructions, see the [installation and troubleshooting guide](package_usbwifi_hotspot/native_wifi/README.md#install-and-verify).
 
 ## How it works
 
-The USB adapter supplies the radio. Android runs the hotspot, assigns IP addresses and manages connected devices. The package makes the radio available where Android expects it and detects when a replacement interface needs a new projection session.
+The package runs a WPA2 hotspot on the adapter and hands out addresses to the phones that join it. It then tells `projection.carplay-aa` the hotspot’s name and password, and CarPlay sends them to the iPhone.
 
 ```mermaid
 flowchart TD
-    USB["USB Wi-Fi adapter"] --> RTL["Realtek driver registers wlan0"]
+    USB["USB Wi-Fi adapter"] --> RTL["Realtek driver registers tether"]
     RTL --> OS["Linux link and IPv4 events"]
     OS --> Watch["wlan-watch wakes the service"]
-    Watch --> Check{"Realtek owns wlan0?"}
-    Check -->|No| Wait["Wait for the adapter or recheck initialization"]
-    Check -->|Yes| Sync["On a new interface, sync credentials with NemAp"]
-    Sync --> IP{"Does wlan0 have IPv4?"}
-    IP -->|No| AP["Request Android SoftAP through PhoneProjection"]
-    AP -->|Address assigned| OS
-    IP -->|Yes| New{"New interface since the last ready connection?"}
+    Watch --> Check{"Realtek owns tether?"}
+    Check -->|No| Wait["Stop the hotspot and wait for the adapter"]
+    Check -->|Yes| AP["tether-ap runs hostapd and DHCP"]
+    AP --> Publish["Publish the hotspot in external-ap"]
+    Publish --> New{"Adapter plugged back in?"}
     New -->|Yes| Session["Request a new iAP2 session"]
-    New -->|First connection or same interface| Idle["Wait for the next change"]
+    New -->|No| Idle["Wait for the next change"]
     Session --> Idle
 ```
 
-### How Android gets a native Wi-Fi interface
+### Why `tether`
 
-The [driver build](package_usbwifi_hotspot/native_wifi/modules.sh) produces a pair of kernel modules for each supported platform. The [service](package_usbwifi_hotspot/native_wifi/service.sh) loads the Realtek driver, `88x2bu.ko`, with `ifname=wlan0`. Android’s Wi-Fi hardware abstraction layer (HAL) still expects to load a Broadcom module at `/system/wifi/bcmdhd.ko`.
+CarPlay treats only `wlan0` and `tether` as Wi-Fi. With any other name, music stays on the phone. `wlan0` belongs to the car: a unit with factory Wi-Fi uses it, and one without may have a stand-in for it. `tether` is the name `projection.carplay-aa` expects from an external adapter.
 
-A small [compatibility module](package_usbwifi_hotspot/native_wifi/bcmdhd.c) handles that request. The service temporarily mounts it over the path Android already uses, leaving the original file intact. When Android loads the module, it looks up `wlan0` and asks the Realtek driver whether it owns that interface. If the adapter is absent or another driver owns the interface, the check fails with `ENODEV`.
+The [service](package_usbwifi_hotspot/native_wifi/service.sh) loads the Realtek driver, `88x2bu.ko`, with `ifname=tether`. If the car already has a `tether` of its own, the package leaves it alone and does not start.
 
-Once Android finishes booting and `persist.wifi.state` reaches `3`, the service uses `NemAp native` from `wireless.projection` to synchronize the hotspot credentials. If `wlan0` has no IPv4 address, it asks PhoneProjection to start Android’s hotspot. This is why **Built-in** is the right EPP setting even though the radio plugs into USB.
+### How the hotspot stays apart from the car’s
+
+- It runs a copy of the car’s `hostapd` that keeps its list of connected phones in a file of its own.
+- The [tether-ap helper](package_usbwifi_hotspot/native_wifi/tether-ap.c) answers DHCP on `tether` only, without opening UDP port 67, which the car’s own DHCP server may be using.
+- It uses `192.168.193.0/24` and offers no internet connection, so the iPhone keeps using its cellular data.
+- Its name and password are made on first start, are different on every head unit and stay the same after an update.
+
+While the hotspot runs, its details are in `/data/nemesis/epp/external-ap`. The file is removed when the adapter is unplugged, when the hotspot or the service stops and when the package is uninstalled.
 
 ### How the watcher avoids missing a reconnect
 
-An adapter can disappear and come back while the service is still waiting for Android to finish a command. By the time the command returns, checking for an interface named `wlan0` alone would make it look as though nothing happened.
+An adapter can disappear and come back while the service is still starting the hotspot. By the time that finishes, checking for an interface named `tether` alone would make it look as though nothing happened.
 
 The [wlan-watch helper](package_usbwifi_hotspot/native_wifi/wlan-watch.c) handles this with one Linux Netlink socket and two design choices.
 
-- **Subscribe before checking.** The helper subscribes to link and IPv4 address changes before the first state check. It passes the open socket to the shell as file descriptor 3. While the shell runs Android commands, the kernel queues notifications on that socket. Each time the service waits again, it uses the same subscription.
-- **Read the current state after waking.** A notification tells the service when to look. The service checks Realtek ownership, the interface index (`ifindex`) and the current IPv4 address. If the socket buffer overflows, the helper wakes the service to read those values again.
+- **Subscribe before checking.** The helper subscribes to link and IPv4 address changes before the first state check. It passes the open socket to the shell as file descriptor 3. While the shell is busy, the kernel queues notifications on that socket. Each time the service waits again, it uses the same subscription.
+- **Read the current state after waking.** A notification tells the service when to look. The service checks Realtek ownership, the interface index (`ifindex`) and whether the hotspot is running. If the socket buffer overflows, the helper wakes the service to read those values again.
 
 ### Why the interface index matters
 
-Linux can reuse the name `wlan0` after unplugging the adapter. The driver unregisters the old interface, and the new one gets a fresh index. The service remembers the last index that had an IPv4 address. Here’s an example of what it sees during one session.
+Linux can reuse the name `tether` after unplugging the adapter. The driver unregisters the old interface, and the new one gets a fresh index. The service remembers the last index. Here’s an example of what it sees during one session.
 
 | Event | Interface index | Service response |
 | --- | --- | --- |
-| First connection gets IPv4 | 5 | Remember 5 and let normal pairing proceed. |
-| Android renews the address | 5 | Keep the existing session. |
-| Adapter returns before the service sees it disappear | 8 | Synchronize credentials and wait for IPv4. |
-| Replacement interface gets IPv4 | 8 | Request a new iAP2 session and remember 8. |
-| More link notifications arrive | 8 | Skip duplicate session requests. |
+| First connection | 5 | Start the hotspot, remember 5 and let normal pairing proceed. |
+| More link notifications arrive | 5 | Keep the existing session. |
+| Adapter returns before the service sees it disappear | 8 | Restart the hotspot, remember 8 and request a new iAP2 session. |
 
-During startup, the service checks once a second while the adapter initializes or Android finishes booting and enabling Wi-Fi. If the hotspot still lacks IPv4, it tries `NemAp up` up to three times at five-second intervals. When idle, the watcher sleeps until the kernel reports a change, including a late IPv4 address. If Netlink is unavailable, the service polls every five seconds when idle.
+If the hotspot does not start, the service tries again after five seconds, and once a minute after four attempts. When idle, the watcher sleeps until the kernel reports a change and rechecks the hotspot every 30 seconds while it runs. If Netlink is unavailable, the service polls every five seconds.
 
 ## Updates
 
@@ -126,7 +128,7 @@ To build your own installer, run the following command from the repository root 
 sh package_usbwifi_hotspot/native_wifi/build.sh
 ```
 
-The build creates `HKG_T3U_Native_WLAN0.zip` in the repository root. The [native build guide](package_usbwifi_hotspot/native_wifi/README.md#build-and-test) covers tests and repackaging.
+The build creates `HKG_T3U_Tether.zip` in the repository root. The [native build guide](package_usbwifi_hotspot/native_wifi/README.md#build-and-test) covers tests and repackaging.
 
 ## Credits
 

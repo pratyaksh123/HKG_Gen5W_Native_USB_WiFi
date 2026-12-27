@@ -1,8 +1,12 @@
 #!/system/bin/sh
 case "$0" in */*) app=${0%/*} ;; *) app=. ;; esac
 . "$app/wifi.sh"
-echo "$platform $kernel, persist.wifi.state=$(getprop persist.wifi.state)"
-if [ "$modules/bcmdhd.ko" -ef "$target" ]; then echo "HAL bind active"; else echo "HAL bind missing"; fi
-if [ -d "$usb" ]; then echo "Realtek wlan0 present"; else echo "Waiting for Realtek wlan0"; fi
-grep -E '^(88x2bu|bcmdhd) ' /proc/modules
-ip -4 addr show dev wlan0
+epp=/data/nemesis/epp/settings
+if [ -f "$epp" ] && ! grep -q '^projection_net=2$' "$epp"; then
+    echo "Set Projection Network to External adapter: Enhanced Phone Projection's settings in NEMESIS Manager"
+fi
+echo "$platform $kernel"
+if [ -d "$usb" ]; then echo "Realtek $dev present"; else echo "Waiting for Realtek $dev"; fi
+if [ -f "$external" ]; then echo "Hotspot published for CarPlay"; else echo "Hotspot not published for CarPlay"; fi
+grep '^88x2bu ' /proc/modules
+ip -4 addr show dev $dev

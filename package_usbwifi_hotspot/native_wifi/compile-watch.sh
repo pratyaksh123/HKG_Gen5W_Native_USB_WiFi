@@ -7,7 +7,10 @@ cc() {
 }
 cc wlan-watch.c -o /tmp/wlan-watch
 cc watch-test.c -o /tmp/watch-test
+cc tether-ap.c -o /tmp/tether-ap
+cc ap-test.c -o /tmp/ap-test
 qemu-arm /tmp/watch-test
+qemu-arm /tmp/ap-test
 # Verify that mksh keeps the subscription across commands and redirections.
 mkdir -p /system/bin
 ln -s /bin/mksh /system/bin/sh
@@ -26,4 +29,4 @@ qemu-arm /tmp/wlan-watch start /tmp/check.sh
 rc=0
 qemu-arm /tmp/wlan-watch 0 1 3<&- || rc=$?
 [ "$rc" = 1 ]
-cp /tmp/wlan-watch /out/wlan-watch
+cp /tmp/wlan-watch /tmp/tether-ap /out/
