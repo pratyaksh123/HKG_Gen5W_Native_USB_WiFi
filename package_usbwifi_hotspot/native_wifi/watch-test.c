@@ -25,13 +25,14 @@ int main(int argc, char **argv)
     } link = {
         .h = { .nlmsg_type = RTM_NEWLINK, .nlmsg_len = sizeof(link) },
         .info = { .ifi_index = 9 },
-        .attr = { .rta_type = IFLA_IFNAME, .rta_len = RTA_LENGTH(6) },
-        .name = "wlan0"
+        .attr = { .rta_type = IFLA_IFNAME, .rta_len = RTA_LENGTH(7) },
+        .name = "tether"
     };
     assert(relevant(&link.h, sizeof(link), 0));
     link.h.nlmsg_type = RTM_DELLINK;
     assert(relevant(&link.h, sizeof(link), 9));
-    strcpy(link.name, "wlan1");
+    strcpy(link.name, "wlan0"); // the car's own Wi-Fi
+    link.attr.rta_len = RTA_LENGTH(6);
     assert(!relevant(&link.h, sizeof(link), 8));
 
     struct {

@@ -3,91 +3,135 @@ case "$0" in */*) app=${0%/*} ;; *) app=. ;; esac
 . "$app/wifi.sh"
 exec >>"$app/wlan.log" 2>&1
 say() { echo "$(date) $*"; log -t HKG-WLAN "$*"; }
-nemap() { CLASSPATH="$jar" app_process /system/bin NemAp "$@"; }
-ap_ready() { ip -4 addr show dev wlan0 2>/dev/null | grep -q 'inet '; }
+
+# The hotspot's name and passphrase, made once. CarPlay gives them to the phone.
+credentials() {
+    ssid= psk=
+    if [ -f "$work/network" ]; then { read -r ssid; read -r psk; } < "$work/network"; fi
+    [ ${#psk} -ne 20 ] || return 0
+    read -r psk < /proc/sys/kernel/random/uuid || return 1
+    psk=${psk//-/}
+    ssid=Gen5W-USB-${psk:0:4}
+    psk=${psk:12:20}
+    (umask 077; { echo "$ssid"; echo "$psk"; } > "$work/network.tmp") && mv "$work/network.tmp" "$work/network"
+}
 
 setup() {
     preflight || return 1
     if [ ! -d /sys/module/88x2bu ]; then
-        insmod "$modules/88x2bu.ko" ifname=wlan0 if2name=p2p%d rtw_country_code=US \
+        if [ -e "$net/$dev" ]; then say "The car has a $dev of its own, leaving it alone"; return 1; fi
+        insmod "$modules/88x2bu.ko" ifname=$dev if2name=usbwifi%d rtw_country_code=US \
             rtw_power_mgnt=0 rtw_ips_mode=0 rtw_enusbss=0 rtw_en_napi=0 rtw_en_gro=0 || return 1
     fi
-    if ! [ "$modules/bcmdhd.ko" -ef "$target" ]; then
-        mount -o bind "$modules/bcmdhd.ko" "$target" || return 1
-        [ "$modules/bcmdhd.ko" -ef "$target" ] || return 1
+    # An earlier version's or another package's driver stays loaded until the head unit reboots.
+    read -r name < /sys/module/88x2bu/parameters/ifname
+    if [ "$name" != $dev ]; then say "88x2bu is still loaded as $name. Reboot to change it"; return 1; fi
+    # Left over when the service was killed
+    for process in /proc/[0-9]*; do
+        if [ "$process/exe" -ef "$work/hostapd" ]; then kill "${process#/proc/}"; fi
+    done
+    rm -f "$external"
+    mkdir -p "$work/ctrl"
+    "$app/bin/tether-ap" copy "$hostapd" "$work/hostapd" && credentials || return 1
+    dd if=/dev/urandom of="$work/entropy" bs=256 count=1 2>/dev/null
+    say "USB Wi-Fi driver ready on $platform, waiting for $dev"
+}
+
+ap_running() { [ -n "$ap" ] && kill -0 "$ap" 2>/dev/null; }
+
+stop_ap() {
+    if ap_running; then kill "$ap"; fi
+    [ -z "$ap" ] || wait "$ap" 2>/dev/null || :
+    ap=
+}
+
+start_ap() {
+    # 5 GHz where the driver allows it, else 2.4 GHz
+    for band in "a 149" "g 6"; do
+        {
+            echo "interface=$dev"
+            echo "driver=nl80211"
+            echo "ctrl_interface=$work/ctrl"
+            echo "ssid=$ssid"
+            echo "hw_mode=${band% *}"
+            echo "channel=${band#* }"
+            echo "ieee80211n=1"
+            echo "wpa=2"
+            echo "rsn_pairwise=CCMP"
+            echo "wpa_passphrase=$psk"
+        } > "$work/hostapd.conf"
+        # hostapd becomes the wifi user before it reads these
+        chown 1010:1010 "$work" "$work/ctrl" "$work/entropy" "$work/hostapd.conf"
+        chmod 600 "$work/hostapd.conf"
+        "$app/bin/tether-ap" run "$work/hostapd" "$work/entropy" "$work/hostapd.conf" 3<&- &
+        ap=$!
+        sleep 3
+        if ap_running; then break; fi
+        stop_ap
+    done
+    [ -n "$ap" ] || return 1
+    ip -4 addr flush dev $dev
+    ip addr add $subnet.1/24 broadcast $subnet.255 dev $dev || return 1
+    # Ahead of Android's rules, which send every address to the modem
+    ip rule del to $subnet.0/24 lookup main pref 9900 2>/dev/null
+    ip rule add to $subnet.0/24 lookup main pref 9900
+    # projection.carplay-aa hands this to the phone. tether-ap removes it when the hotspot ends.
+    if [ -d "${external%/*}" ]; then
+        (umask 077; { echo "connection=$dev"; echo "hotspot=$ssid"; echo "password=$psk"; } > "$external.tmp") &&
+            mv "$external.tmp" "$external"
     fi
-    say "Native USB Wi-Fi driver ready on $platform, waiting for wlan0"
+    say "Hotspot $ssid on $dev, ${band% *} channel ${band#* }"
 }
 
 project() {
     # A zero delay means block until the kernel reports a change.
     delay=0
     index=0
-    if [ ! -d "$usb" ] || [ ! -f "$net/wlan0/ifindex" ]; then
-        # Android's Wi-Fi HAL handles bcmdhd teardown when SoftAP stops.
+    if [ ! -d "$usb" ] || [ ! -f "$net/$dev/ifindex" ]; then
         # Realtek procfs can appear after NEWLINK without another notification.
         # Keep checking until both entries are ready or both are gone.
-        if [ -d "$net/wlan0" ] || [ -d "$usb" ]; then delay=1; fi
-        current=
+        if [ -d "$net/$dev" ] || [ -d "$usb" ]; then delay=1; fi
+        stop_ap
         return 0
     fi
-    # Android property changes do not produce route notifications.
-    delay=1
-    read -r index < "$net/wlan0/ifindex" || return 1
-    [ "$(getprop sys.boot_completed)" = 1 ] || return 0
-    if [ "$(getprop persist.wifi.state)" != 3 ]; then
-        if [ -z "$warned" ]; then say "Waiting for wireless.projection to set persist.wifi.state=3"; fi
-        warned=1
-        return 0
-    fi
+    read -r index < "$net/$dev/ifindex" || return 1
     if [ "$current" != "$index" ]; then
-        say "USB wlan0 ifindex=$index, syncing the Android projection hotspot"
-        nemap native || return 1
-        current=$index
+        stop_ap
         attempts=0
-        if ! ap_ready; then
-            delay=5
-            retry_at=$((SECONDS + delay))
-            am broadcast -a com.daudio.app.PhoneProjection.Wireless.ACTION_WIRELESS_HOTSPOT_CONTINUES_POPUP_YES --ez done true
-            return 0
-        fi
-    elif ! ap_ready; then
+        retry_at=0
+        if [ -n "$current" ]; then replug=1; fi
+        current=$index
+    fi
+    if ! ap_running; then
         # A burst of link changes must neither consume nor postpone retries.
-        # After an address loss, give Android time to reassign it first.
-        if [ -z "$retry_at" ]; then retry_at=$((SECONDS + 5)); fi
         delay=$((retry_at - SECONDS))
-        [ "$delay" -gt 0 ] && return 0
-        if [ "$attempts" -lt 3 ]; then
-            attempts=$((attempts + 1))
-            nemap up
-            delay=5
-            retry_at=$((SECONDS + delay))
-        else
-            if [ "$attempts" = 3 ]; then
-                say "No IPv4 on wlan0 after three attempts. Check WifiService and hostapd logs."
-                attempts=4
-            fi
-            delay=0
+        [ "$delay" -le 0 ] || return 0
+        delay=0
+        attempts=$((attempts + 1))
+        if ! start_ap; then
+            stop_ap
+            say "The hotspot did not start, attempt $attempts"
         fi
-        return 0
+        if [ "$attempts" -lt 4 ]; then retry_at=$((SECONDS + 5)); else retry_at=$((SECONDS + 60)); fi
+        # projection.carplay-aa looks at external-ap every 10 seconds
+        nudge_at=$((SECONDS + 15))
+        if ! ap_running; then delay=$((retry_at - SECONDS)); return 0; fi
     fi
-    attempts=0
-    retry_at=
-    delay=0
-    [ "$last_ready" != "$index" ] || return 0
-    say "Android wlan0 has IPv4 (ifindex=$index)"
-    if [ -n "$last_ready" ]; then
-        say "Replug detected, requesting a new iAP2 session"
-        am broadcast -a android.tcc.iap2.debug.trigger --ei comp 5 || return 1
-    fi
-    last_ready=$index
+    # hostapd can end without a link change
+    delay=30
+    [ -n "$replug" ] || return 0
+    if [ "$nudge_at" -gt "$SECONDS" ]; then delay=$((nudge_at - SECONDS)); return 0; fi
+    replug=
+    say "Replug detected, requesting a new iAP2 session"
+    am broadcast -a android.tcc.iap2.debug.trigger --ei comp 5
 }
 
 # Service entry point. Subscribe before checking state, including on a warm start.
 watch="$app/bin/wlan-watch"
 case "$1" in
     --subscribed)
-        say "Listening for wlan0 link and IPv4 events"
+        credentials
+        say "Listening for $dev link and IPv4 events"
         while :; do
             # Keep the socket private to this shell and the blocking waiter.
             project 3<&- || delay=5
@@ -99,7 +143,7 @@ case "$1" in
         done
         exec 3<&-
         ;;
-    --fallback) ;;
+    --fallback) credentials ;;
     *)
         setup || { say "Setup failed, check preflight and kernel logs"; sleep 60; exit 1; }
         if [ -x "$watch" ]; then exec "$watch" start "$0"; fi
@@ -111,6 +155,6 @@ say "Netlink unavailable, falling back to periodic checks"
 while :; do
     project || delay=5
     # Without Netlink, keep polling even when there's no pending work.
-    [ "$delay" -gt 0 ] || delay=5
+    if [ "$delay" -le 0 ] || [ "$delay" -gt 5 ]; then delay=5; fi
     sleep "$delay"
 done

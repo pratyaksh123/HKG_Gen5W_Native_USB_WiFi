@@ -72,14 +72,6 @@ replacement_set_ndev = """\t/* Do not bind netdev sysfs parent to usb_interface 
 assert target_set_ndev in s, "target_set_ndev not found in os_intfs.c"
 s = s.replace(target_set_ndev, replacement_set_ndev, 1)
 
-# The HAL shim must only accept a netdev owned by this exact driver.
-s += """
-int hkg_is_usb_wifi(struct net_device *dev)
-{
-    return is_rtw_ndev(dev);
-}
-EXPORT_SYMBOL_GPL(hkg_is_usb_wifi);
-"""
 open(p_intfs, "w").write(s)
 print("Successfully patched os_dep/linux/os_intfs.c")
 
@@ -190,7 +182,7 @@ target_remove = """\tRTW_INFO("+rtw_dev_remove\\n");
 \t}
 \trtw_set_drv_stopped(padapter);\t/*for stop thread*/"""
 
-# Unregister wlan0 even on physical disconnect so Android can reuse the name.
+# Unregister tether even on physical disconnect so the name is free for the next plug.
 replacement_remove = """\tRTW_INFO("+rtw_dev_remove\\n");
 
 \tif (pusb_intf && interface_to_usbdev(pusb_intf))

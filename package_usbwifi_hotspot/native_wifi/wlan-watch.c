@@ -47,11 +47,11 @@ static int relevant(struct nlmsghdr *h, int bytes, unsigned int index)
                 return 1;
             struct ifinfomsg *link = NLMSG_DATA(h);
             if (index && (unsigned int)link->ifi_index == index)
-                return 1; // includes a rename away from wlan0
+                return 1; // includes a rename away from tether
             int len = IFLA_PAYLOAD(h);
             for (struct rtattr *a = IFLA_RTA(link); RTA_OK(a, len); a = RTA_NEXT(a, len))
-                if (a->rta_type == IFLA_IFNAME && RTA_PAYLOAD(a) == sizeof("wlan0") &&
-                    !memcmp(RTA_DATA(a), "wlan0", sizeof("wlan0")))
+                if (a->rta_type == IFLA_IFNAME && RTA_PAYLOAD(a) == sizeof("tether") &&
+                    !memcmp(RTA_DATA(a), "tether", sizeof("tether")))
                     return 1;
             break;
         }
@@ -119,7 +119,7 @@ int main(int argc, char **argv)
         return FAILED;
     if (strcmp(argv[1], "start") == 0) {
         // Subscribe before the initial snapshot. The shell keeps FD 3 open
-        // even while NemAp or Android is busy, so plug/IP events queue up.
+        // even while the hotspot starts, so plug/IP events queue up.
         int ok = subscribe() == 0;
         if (!ok)
             perror("wlan-watch subscribe");
